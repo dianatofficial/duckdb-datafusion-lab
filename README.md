@@ -110,4 +110,8 @@ python -m lab.report runs/single
 
 Open `runs/main/report.html`. Rebuild the published report without timing new queries with `python -m lab.report results/reference`. The verifier checks source fingerprints, the expected worker and sample matrix, contract outcomes and every result digest. The tests also regenerate the reports and compare them to the checked-in artifacts. The PDF is a curated summary of this specific run. Rebuild it with ReportLab 5.0.1 and `python scripts/brief.py`.
 
+## Verification
+
+The local tests exercise both SQL engines, rebuild the interactive reports from raw measurements and check the sample matrix for omissions, duplicates and altered result hashes. The [optional GitHub Actions example](docs/github-actions.example.yml) is inactive. No hosted CI results are claimed.
+
 [Measurement details and limitations](METHODOLOGY.md) · [Python adapters](lab/engines.py) · [Data generator](lab/dataset.py) · [Tests](tests)
