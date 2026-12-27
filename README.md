@@ -1,5 +1,7 @@
 # DuckDB vs Apache DataFusion
 
+[**Open the interactive study**](https://dianatofficial.github.io/duckdb-datafusion-lab/) · [Benchmark dashboard](https://dianatofficial.github.io/duckdb-datafusion-lab/report.html) · [PDF](https://dianatofficial.github.io/duckdb-datafusion-lab/brief.pdf)
+
 **Can two engines agree on the wrong customer?** Yes, when a query compares a text identifier with a number. This lab pairs small SQL examples with measured local Parquet workloads so you can check the rows before comparing speed.
 
 [Two-page brief](output/pdf/query-lab-brief.pdf) · [Method](METHODOLOGY.md) · [Raw samples](results/reference/trials.jsonl) · [All measurements](results/reference/summary.csv) · [Physical plans](results/reference/plans) · [Interactive report ⤓](https://raw.githubusercontent.com/dianatofficial/duckdb-datafusion-lab/main/results/reference/report.html)
