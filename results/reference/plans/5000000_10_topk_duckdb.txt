@@ -1,0 +1,13 @@
+╭─ Top N ──────────────────────────╮
+│ Top: 100                         │
+│ Order By: cents DESC,            │
+│           sale_id ASC            │
+│ ~100 rows                        │
+╰─────────────────┬────────────────╯
+╭─ Parquet Scan ──┴────────────────╮
+│ Function: PARQUET_SCAN           │
+│ Projections: sale_id, cents      │
+│ Filters:                         │
+│ optional: Dynamic Filter (cents) │
+│ ~5,000,000 rows                  │
+╰──────────────────────────────────╯

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.parquet
+*.duckdb*
+.pytest_cache/
+.ruff_cache/
+data/
+scratch/
+runs/
+.env*
+*.log

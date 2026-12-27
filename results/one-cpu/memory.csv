@@ -1,0 +1,3 @@
+rows,engine,median_worker_peak_mib,max_peak_mib
+10000000,datafusion,592.755859375,640.94921875
+10000000,duckdb,122.197265625,122.39453125

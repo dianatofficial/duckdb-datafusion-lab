@@ -1,0 +1,40 @@
+╭─ Projection ──────────────────────╮
+│ Projections: CAST(#0 AS INTEGER), │
+│              #1, #2               │
+│ ~4 rows                           │
+╰─────────────────┬─────────────────╯
+╭─ Order By ──────┴─────────────────╮
+│ Order By: channel ASC             │
+│ ~4 rows                           │
+╰─────────────────┬─────────────────╯
+╭─ Projection ────┴─────────────────╮
+│ Projections: CAST(#0 AS TINYINT), │
+│              #1, #2               │
+│ ~4 rows                           │
+╰─────────────────┬─────────────────╯
+╭─ Projection ────┴─────────────────╮
+│ Projections: CAST(#0 AS INTEGER), │
+│              #1, #2               │
+│ ~4 rows                           │
+╰─────────────────┬─────────────────╯
+╭─ Perfect Hash Group By ───────────╮
+│ Groups: #0                        │
+│ Aggregates: count_star(), sum(#1) │
+│ ~4 rows                           │
+╰─────────────────┬─────────────────╯
+╭─ Projection ────┴─────────────────╮
+│ Projections: channel, cents       │
+│ ~2,000,000 rows                   │
+╰─────────────────┬─────────────────╯
+╭─ Projection ────┴─────────────────╮
+│ Projections: CAST(#0 AS TINYINT), │
+│              #1                   │
+│ ~2,000,000 rows                   │
+╰─────────────────┬─────────────────╯
+╭─ Parquet Scan ──┴─────────────────╮
+│ Function: PARQUET_SCAN            │
+│ Projections: channel, cents       │
+│ Filters: day_id >= 358,           │
+│          cents >= 5000            │
+│ ~2,000,000 rows                   │
+╰───────────────────────────────────╯

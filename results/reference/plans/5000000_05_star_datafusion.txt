@@ -1,0 +1,12 @@
+SortPreservingMergeExec: [region@0 ASC NULLS LAST, category@1 ASC NULLS LAST]
+  ProjectionExec: expr=[region@0 as region, category@1 as category, sum(s.cents)@2 as gross]
+    SortExec: expr=[region@0 ASC NULLS LAST, category@1 ASC NULLS LAST], preserve_partitioning=[true]
+      AggregateExec: mode=FinalPartitioned, gby=[region@0 as region, category@1 as category], aggr=[sum(s.cents)]
+        RepartitionExec: partitioning=Hash([region@0, category@1], 4), input_partitions=4
+          AggregateExec: mode=Partial, gby=[region@1 as region, category@2 as category], aggr=[sum(s.cents)]
+            HashJoinExec: mode=CollectLeft, join_type=Inner, on=[(product_id@0, product_id@0)], projection=[cents@3, region@4, category@1]
+              DataSourceExec: file_groups={1 group: [[<data>/products.parquet]]}, projection=[product_id, category], file_type=parquet
+              HashJoinExec: mode=CollectLeft, join_type=Inner, on=[(customer_id@0, customer_id@0)], projection=[product_id@3, cents@4, region@1]
+                DataSourceExec: file_groups={1 group: [[<data>/customers.parquet]]}, projection=[customer_id, region], file_type=parquet
+                FilterExec: day_id@0 >= 180, projection=[customer_id@1, product_id@2, cents@3]
+                  DataSourceExec: file_groups={4 groups: [[<data>/sales.parquet:0..16965714], [<data>/sales.parquet:16965714..33931428], [<data>/sales.parquet:33931428..50897142], [<data>/sales.parquet:50897142..67862856]]}, projection=[day_id, customer_id, product_id, cents], file_type=parquet, predicate=day_id@1 >= 180 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ], dynamic_rg_pruning=eligible, pruning_predicate=day_id_null_count@1 != row_count@2 AND day_id_max@0 >= 180, required_guarantees=[]

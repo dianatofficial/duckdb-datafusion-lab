@@ -1,0 +1,422 @@
+{
+  "duckdb": [
+    {
+      "id": "qty_mixed",
+      "intent": "numeric threshold",
+      "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > '100' ORDER BY id",
+      "expected": [
+        "C"
+      ],
+      "status": "match",
+      "actual": [
+        "C"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "qty_typed",
+      "intent": "numeric threshold",
+      "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > 100 ORDER BY id",
+      "expected": [
+        "C"
+      ],
+      "status": "match",
+      "actual": [
+        "C"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "id_mixed",
+      "intent": "preserve text identifiers",
+      "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = 1 ORDER BY id",
+      "expected": [
+        "1"
+      ],
+      "status": "differs",
+      "actual": [
+        "001",
+        "01",
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "id_typed",
+      "intent": "preserve text identifiers",
+      "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = '1' ORDER BY id",
+      "expected": [
+        "1"
+      ],
+      "status": "match",
+      "actual": [
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "join_mixed",
+      "intent": "preserve text join keys",
+      "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = b.id ORDER BY a.id",
+      "expected": [
+        "1"
+      ],
+      "status": "differs",
+      "actual": [
+        "001",
+        "01",
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "join_typed",
+      "intent": "preserve text join keys",
+      "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = CAST(b.id AS VARCHAR) ORDER BY a.id",
+      "expected": [
+        "1"
+      ],
+      "status": "match",
+      "actual": [
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "invalid_mixed",
+      "intent": "skip malformed quantities",
+      "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE q > 3 ORDER BY q",
+      "expected": [
+        "10"
+      ],
+      "status": "rejected",
+      "actual": null,
+      "error": "Binder Error: Cannot compare values of type VARCHAR and type INTEGER_LITERAL - an explicit cast is required",
+      "dtype": null
+    },
+    {
+      "id": "invalid_safe",
+      "intent": "skip malformed quantities",
+      "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE TRY_CAST(q AS INTEGER) > 3 ORDER BY q",
+      "expected": [
+        "10"
+      ],
+      "status": "match",
+      "actual": [
+        "10"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "ratio_mixed",
+      "intent": "fractional metric",
+      "sql": "SELECT 3 / 2",
+      "expected": [
+        "1.5"
+      ],
+      "status": "match",
+      "actual": [
+        "1.5"
+      ],
+      "error": null,
+      "dtype": "double"
+    },
+    {
+      "id": "ratio_typed",
+      "intent": "fractional metric",
+      "sql": "SELECT CAST(3 AS DOUBLE) / 2",
+      "expected": [
+        "1.5"
+      ],
+      "status": "match",
+      "actual": [
+        "1.5"
+      ],
+      "error": null,
+      "dtype": "double"
+    },
+    {
+      "id": "null_in",
+      "intent": "SQL three-valued logic",
+      "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id NOT IN (1,NULL) ORDER BY id",
+      "expected": [],
+      "status": "match",
+      "actual": [],
+      "error": null,
+      "dtype": "int32"
+    },
+    {
+      "id": "null_equal",
+      "intent": "null-safe equality",
+      "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id IS NOT DISTINCT FROM CAST(NULL AS INTEGER)",
+      "expected": [
+        null
+      ],
+      "status": "match",
+      "actual": [
+        null
+      ],
+      "error": null,
+      "dtype": "int32"
+    },
+    {
+      "id": "decimal",
+      "intent": "exact cents",
+      "sql": "SELECT CAST(CAST(0.10 AS DECIMAL(12,2)) + CAST(0.20 AS DECIMAL(12,2)) AS DECIMAL(12,2))",
+      "expected": [
+        "0.30"
+      ],
+      "status": "match",
+      "actual": [
+        "0.30"
+      ],
+      "error": null,
+      "dtype": "decimal128(12, 2)"
+    },
+    {
+      "id": "timestamp",
+      "intent": "cross midnight",
+      "sql": "SELECT TIMESTAMP '2024-02-29 23:59:59' + INTERVAL '1 second'",
+      "expected": [
+        "2024-03-01 00:00:00"
+      ],
+      "status": "match",
+      "actual": [
+        "2024-03-01 00:00:00"
+      ],
+      "error": null,
+      "dtype": "timestamp[us]"
+    },
+    {
+      "id": "order_ties",
+      "intent": "deterministic top row",
+      "sql": "WITH t(id,x) AS (VALUES ('B',1),('A',1),('C',NULL)) SELECT id FROM t ORDER BY x DESC NULLS LAST, id LIMIT 1",
+      "expected": [
+        "A"
+      ],
+      "status": "match",
+      "actual": [
+        "A"
+      ],
+      "error": null,
+      "dtype": "string"
+    }
+  ],
+  "datafusion": [
+    {
+      "id": "qty_mixed",
+      "intent": "numeric threshold",
+      "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > '100' ORDER BY id",
+      "expected": [
+        "C"
+      ],
+      "status": "match",
+      "actual": [
+        "C"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "qty_typed",
+      "intent": "numeric threshold",
+      "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > 100 ORDER BY id",
+      "expected": [
+        "C"
+      ],
+      "status": "match",
+      "actual": [
+        "C"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "id_mixed",
+      "intent": "preserve text identifiers",
+      "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = 1 ORDER BY id",
+      "expected": [
+        "1"
+      ],
+      "status": "differs",
+      "actual": [
+        "001",
+        "01",
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "id_typed",
+      "intent": "preserve text identifiers",
+      "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = '1' ORDER BY id",
+      "expected": [
+        "1"
+      ],
+      "status": "match",
+      "actual": [
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "join_mixed",
+      "intent": "preserve text join keys",
+      "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = b.id ORDER BY a.id",
+      "expected": [
+        "1"
+      ],
+      "status": "differs",
+      "actual": [
+        "001",
+        "01",
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "join_typed",
+      "intent": "preserve text join keys",
+      "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = CAST(b.id AS VARCHAR) ORDER BY a.id",
+      "expected": [
+        "1"
+      ],
+      "status": "match",
+      "actual": [
+        "1"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "invalid_mixed",
+      "intent": "skip malformed quantities",
+      "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE q > 3 ORDER BY q",
+      "expected": [
+        "10"
+      ],
+      "status": "rejected",
+      "actual": null,
+      "error": "DataFusion error: Failed to cast field 'column1' from Utf8 to Int64 caused by Arrow error: Cast error: Cannot cast string 'bad' to value of Int64 type",
+      "dtype": null
+    },
+    {
+      "id": "invalid_safe",
+      "intent": "skip malformed quantities",
+      "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE TRY_CAST(q AS INTEGER) > 3 ORDER BY q",
+      "expected": [
+        "10"
+      ],
+      "status": "match",
+      "actual": [
+        "10"
+      ],
+      "error": null,
+      "dtype": "string"
+    },
+    {
+      "id": "ratio_mixed",
+      "intent": "fractional metric",
+      "sql": "SELECT 3 / 2",
+      "expected": [
+        "1.5"
+      ],
+      "status": "differs",
+      "actual": [
+        "1"
+      ],
+      "error": null,
+      "dtype": "int64"
+    },
+    {
+      "id": "ratio_typed",
+      "intent": "fractional metric",
+      "sql": "SELECT CAST(3 AS DOUBLE) / 2",
+      "expected": [
+        "1.5"
+      ],
+      "status": "match",
+      "actual": [
+        "1.5"
+      ],
+      "error": null,
+      "dtype": "double"
+    },
+    {
+      "id": "null_in",
+      "intent": "SQL three-valued logic",
+      "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id NOT IN (1,NULL) ORDER BY id",
+      "expected": [],
+      "status": "match",
+      "actual": [],
+      "error": null,
+      "dtype": "int64"
+    },
+    {
+      "id": "null_equal",
+      "intent": "null-safe equality",
+      "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id IS NOT DISTINCT FROM CAST(NULL AS INTEGER)",
+      "expected": [
+        null
+      ],
+      "status": "match",
+      "actual": [
+        null
+      ],
+      "error": null,
+      "dtype": "int64"
+    },
+    {
+      "id": "decimal",
+      "intent": "exact cents",
+      "sql": "SELECT CAST(CAST(0.10 AS DECIMAL(12,2)) + CAST(0.20 AS DECIMAL(12,2)) AS DECIMAL(12,2))",
+      "expected": [
+        "0.30"
+      ],
+      "status": "match",
+      "actual": [
+        "0.30"
+      ],
+      "error": null,
+      "dtype": "decimal128(12, 2)"
+    },
+    {
+      "id": "timestamp",
+      "intent": "cross midnight",
+      "sql": "SELECT TIMESTAMP '2024-02-29 23:59:59' + INTERVAL '1 second'",
+      "expected": [
+        "2024-03-01 00:00:00"
+      ],
+      "status": "match",
+      "actual": [
+        "2024-03-01 00:00:00"
+      ],
+      "error": null,
+      "dtype": "timestamp[ns]"
+    },
+    {
+      "id": "order_ties",
+      "intent": "deterministic top row",
+      "sql": "WITH t(id,x) AS (VALUES ('B',1),('A',1),('C',NULL)) SELECT id FROM t ORDER BY x DESC NULLS LAST, id LIMIT 1",
+      "expected": [
+        "A"
+      ],
+      "status": "match",
+      "actual": [
+        "A"
+      ],
+      "error": null,
+      "dtype": "string"
+    }
+  ]
+}

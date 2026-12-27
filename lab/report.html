@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuckDB vs DataFusion · Query lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#192e43;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 16px 52px}
+header{background:#102942;color:#fff;padding:32px;border-radius:20px}
+h1,h2{letter-spacing:-.035em;line-height:1.15}h1{font-size:clamp(32px,5.4vw,58px);margin:16px 0}
+h2{font-size:28px;margin:0 0 12px}h3{margin:28px 0 6px}
+p{max-width:86ch;margin:.6em 0}small{color:#94eddb;letter-spacing:.12em;font-weight:650}
+.meta{color:#c0d7e8;font-size:14px}section{background:white;padding:26px 30px;margin:18px 0;border-radius:18px;border:1px solid #d9e4e7}
+.wrap,.plot{overflow:auto}svg{display:block;width:100%;min-width:710px}
+table{width:100%;text-align:left;font-size:14px;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{padding:10px;border-bottom:1px solid #dbe3ea;vertical-align:top}
+th{font-size:13px;background:#edf4f6}td:first-child{font-weight:600}
+select{cursor:pointer;padding:8px;border-radius:8px;margin:6px 14px 6px 0;background:#f0f4f6;color:#152c40;border:1px solid #bfcedb;font:inherit}
+code,pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+details{max-width:430px;font-weight:400}details p{overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600;color:#245580}
+.match{color:#00695f}.differs{color:#a33b0d;background:#fff0e7}.rejected{color:#713697}
+.note{color:#4e6277;font-size:14px}.call{background:#e1f5ef;padding:14px 18px;border-radius:10px;margin-top:15px}
+@media(max-width:700px){header,section{padding:16px}main{padding:8px}td,th{padding:7px}}
+@media print{main,section{padding:0;margin:0;border:0}header{background:white;color:black;padding:0}small,.meta{color:#344}
+section{margin-top:16px;break-inside:avoid}.extra{display:none}svg{min-width:0;max-height:61vh}body{background:white;font-size:13px}td,th{font-size:11px;padding:6px}select{display:none}}
+</style>
+<main>
+<header><small>SQL QUERY LAB &nbsp; / &nbsp; $date</small>
+<h1>DuckDB vs DataFusion</h1>
+<p>Can two engines return the same rows at different speeds? Can both accept the same SQL and still miss the intended answer?</p>
+<div class="meta">DuckDB $duck &nbsp;·&nbsp; DataFusion $fusion &nbsp;·&nbsp; $os &nbsp;·&nbsp; $cpu &nbsp;·&nbsp; $threads execution threads requested</div></header>
+<section>
+<h2>01 &nbsp; Time to a complete Arrow table</h2>
+<label>Scale <select id="size">$options</select></label>
+<label>Statistic <select id="metric"><option value="median">Median</option><option value="p95">P95</option></select></label>
+$charts
+<p class="note">Each panel has a linear axis starting at zero, scaled to its largest bar. Read the labels when switching panels. Each engine ran $blocks blocks with $repeats warm repeats per query. P95 is descriptive.</p>
+<div class="call"><b>$samples results checked</b> against independent integer reference rows, including primers, first calls and batch requests. Schema differences are recorded separately.</div>
+</section>
+<section>
+<h2>02 &nbsp; Does the SQL express the intended rule?</h2>
+<p>Each probe has a stated expectation. <b class="match">Green</b> matches it. <b class="differs">Orange</b> returns a different answer. <b class="rejected">Purple</b> indicates a query error. A mismatch can arise from valid dialect choices.</p>
+$contracts
+<p class="note">Single-column outputs use text for non-null values, including decimals, and JSON null for SQL NULL. Expand any case to inspect its SQL and result types.</p>
+<div class="call">Discussion prompt &nbsp; If the IDs 001, 01 and 1 represent different accounts, should an agent be allowed to compare them with a number?</div>
+</section>
+<section>
+<h2>03 &nbsp; Four requests on $largest rows</h2>
+<p>Fixed mix of recent sales, rollup, star join and distinct count. The same four requests run sequentially or across four client threads in one engine process.</p>
+$concurrency
+<p class="note">Batch latency covers all four queries. Throughput counts completed requests per second of timed batches. These are local client measurements.</p>
+<h3>Fresh processes · median timings</h3>
+$startup
+<p class="note">Setup includes the engine import and table registration. First query is the recent-sales filter. Whole process also includes Python startup, common imports, validation and shutdown. OS file cache was left intact.</p>
+<h3>Serial worker high-water marks</h3>
+$memory
+<p class="note">Peak resident process memory includes the interpreter, libraries and validation. It cannot be attributed to a specific query.</p>
+<div class="call">Scope &nbsp; Synthetic local Parquet, one machine. No claims about cloud costs, object stores, pod startup, distributed execution or vendor services.</div>
+</section>
+<section class="extra"><h2>04 &nbsp; Workload SQL</h2>$statements</section>
+</main>
+<script>
+function show(){
+ const chosen='s'+document.getElementById('size').value+document.getElementById('metric').value;
+ document.querySelectorAll('.plot').forEach(p=>p.hidden=p.id!==chosen);
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',show));
+show();
+</script>
+</html>

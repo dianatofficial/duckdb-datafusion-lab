@@ -1,0 +1,52 @@
+╭─ Projection ──────────────────────────╮
+│ Projections: CAST(#0 AS INTEGER),     │
+│              CAST(#1 AS INTEGER), #2  │
+│ ~273 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Order By ────────┴───────────────────╮
+│ Order By: region ASC, category ASC    │
+│ ~273 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Projection ──────┴───────────────────╮
+│ Projections: CAST(#0 AS TINYINT),     │
+│              CAST(#1 AS TINYINT), #2  │
+│ ~273 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Projection ──────┴───────────────────╮
+│ Projections: CAST(#0 AS INTEGER),     │
+│              CAST(#1 AS INTEGER), #2  │
+│ ~273 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Perfect Hash Group By ───────────────╮
+│ Groups: #0, #1                        │
+│ Aggregates: sum(#2)                   │
+│ ~273 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Projection ──────┴───────────────────╮
+│ Projections: region, category, cents  │
+│ ~200,000 rows                         │
+╰───────────────────┬───────────────────╯
+╭─ Projection ──────┴───────────────────╮
+│ Projections: CAST(#0 AS TINYINT), #1, │
+│              CAST(#2 AS TINYINT)      │
+│ ~200,000 rows                         │
+╰───────────────────┬───────────────────╯
+╭─ Hash Join ───────┴───────────────────╮
+│ Join Type: INNER                      │
+│ Conditions: customer_id = customer_id │
+│ ~200,000 rows                         │
+╰───────────────────┬───────────────────╯
+                    ├─────────────────────────────────────────╮
+╭─ Parquet Scan ────┴───────────────────╮  ╭─ Hash Join ──────┴──────────────────╮
+│ Function: PARQUET_SCAN                │  │ Join Type: INNER                    │
+│ Projections: customer_id, region      │  │ Conditions: product_id = product_id │
+│ ~200,000 rows                         │  │ ~200,000 rows                       │
+╰───────────────────────────────────────╯  ╰──────────────────┬──────────────────╯
+                                                              ├───────────────────────────────────╮
+                                           ╭─ Parquet Scan ───┴──────────────────╮  ╭─ Parquet Scan ───────────╮
+                                           │ Function: PARQUET_SCAN              │  │ Function: PARQUET_SCAN   │
+                                           │ Projections: customer_id,           │  │ Projections: product_id, │
+                                           │              product_id, cents      │  │              category    │
+                                           │ Filters: day_id >= 180              │  │ ~4,096 rows              │
+                                           │ ~200,000 rows                       │  ╰──────────────────────────╯
+                                           ╰─────────────────────────────────────╯

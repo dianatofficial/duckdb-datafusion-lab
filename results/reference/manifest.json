@@ -1,0 +1,334 @@
+{
+  "start": "2026-12-27T07:44:14+00:00",
+  "os": "Windows",
+  "release": "11",
+  "python": "3.13.14",
+  "versions": {
+    "numpy": "2.5.5",
+    "pyarrow": "27.0.0",
+    "datafusion": "56.0.0",
+    "duckdb": "2.0.1",
+    "psutil": "7.2.2",
+    "cloudpickle": "3.1.3"
+  },
+  "ram_gib": 31.72,
+  "cpu": "Intel Core i7-14700K",
+  "logical": 28,
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "threads": 4,
+  "blocks": 4,
+  "repeats": 5,
+  "sizes": [
+    100000,
+    1000000,
+    5000000,
+    10000000
+  ],
+  "queries": [
+    "01_scan",
+    "02_recent",
+    "03_group",
+    "04_join",
+    "05_star",
+    "06_window",
+    "07_distinct",
+    "08_skew",
+    "09_nulls",
+    "10_topk",
+    "11_buyers"
+  ],
+  "source": {
+    "lab/dataset.py": "2b55fa89240e4441e05a015986c176bbc804ecce96e7e426188ece43e1ae28e9",
+    "lab/engines.py": "48c23d241a708fb76c62ef8bc5717f8e0d8ad9ec40e6971dc4a633055e5c5314",
+    "lab/run.py": "7ae645b2ffc5808916e408a80a12bbc784c451effaf5b3fe6a98404644029b0c",
+    "lab/worker.py": "44a4d0ba3425492fa5fd6cdcdd753f6364ad13fdcba090f25c4211cd0652f390",
+    "sql/01_scan.sql": "66564408f00039ab48dcdebbc32d06e6e1c58450ae20eda07fb7c58a02cc15c5",
+    "sql/02_recent.sql": "c836eb5edd68ffcd96517c2a73de6bef1bded45cbc6b744b2dd6793c82d32666",
+    "sql/03_group.sql": "505b44333ad0cd2c7b98c1da2623e5a8d31436476d11342004cd6f1dfc0bcb12",
+    "sql/04_join.sql": "ed0a338ff04d2c83b440551a093d1e09f9846324120492f77c9e19ca35fd6b19",
+    "sql/05_star.sql": "fce45e62a226175290bf3283e9812788cf27c8cfb44342e40c64d0a754e38b12",
+    "sql/06_window.sql": "b9210fedb52d1d3e011db224da6a23f451ce6af5e8d1f20696bae29fbd6a4fea",
+    "sql/07_distinct.sql": "10d29245a6d4a436445f415842ccb6d254ca98ddf5bbe45d89bfa52bfbd5d7df",
+    "sql/08_skew.sql": "d222aad7f9d08fbfa914fee2d3230b4e5ce3743e4fe7157e74e145fbcf0267ef",
+    "sql/09_nulls.sql": "c0d77db827478f58b10fe41525eb35be77823db21a29903594c28eba6cdb3c4b",
+    "sql/10_topk.sql": "be7050a653734d61e0020a005acdcce11c5debe8a7c653070160b5e58333d15f",
+    "sql/11_buyers.sql": "b11ce181e3e23a6cde67faa6e6a54b9bca57eb0d68b5b079c718228224c9c5ca",
+    "sql/contracts.json": "3f3132f0d9f944e7b15348b437a32eeed2d97ea7f57f86cdbd143b755978bdf7"
+  },
+  "datasets": {
+    "100000": {
+      "rows": 100000,
+      "seed": 20261207,
+      "files": {
+        "sales": {
+          "bytes": 1388717,
+          "sha256": "f27b0d4fada8719b3bb3f87e4f170a03689b5d56ec81f0c4dd3a7852b584cdac",
+          "row_groups": 1
+        },
+        "customers": {
+          "bytes": 1019423,
+          "sha256": "48dbef1a9823d43389b4999370abe9268bd45d61a25334f634986c9c6ab3ceb1",
+          "row_groups": 1
+        },
+        "products": {
+          "bytes": 18436,
+          "sha256": "3cd75111a968050fc4461a54e9820b544f4da12e040ebb6973749f03372a589c",
+          "row_groups": 1
+        }
+      },
+      "expected": {
+        "01": {
+          "rows": 1,
+          "sha256": "09488e3d87d6f84402af9c28454e3e4b4e1ed1695df71d6fd64f13dbf0265639"
+        },
+        "02": {
+          "rows": 4,
+          "sha256": "a4ec6e71d26a2e7c6381056e3a6bc5ed623376edf9fa41eaf5c995147d703753"
+        },
+        "03": {
+          "rows": 1460,
+          "sha256": "4c25fb431d4077b87a31b883a3eac4dfd77278c80212ba5d94d63d9689630dc0"
+        },
+        "04": {
+          "rows": 12,
+          "sha256": "20f3d9a89f7b44f52b022152042fc2eae071f2bc4a807d7629ce81e985e5023a"
+        },
+        "05": {
+          "rows": 288,
+          "sha256": "a7942733045d52bdc7a7c9d6dbeb083f29c98739118bf4689ebda20b6b8849f4"
+        },
+        "06": {
+          "rows": 1460,
+          "sha256": "5d29c2007a9934784373985ee6b156754d095d85439e700c475fd890674bcc99"
+        },
+        "07": {
+          "rows": 4,
+          "sha256": "e7963e2a778bfa654c8c7fd86c35e51e4b643491100affccc4ed13823d2a254f"
+        },
+        "08": {
+          "rows": 20,
+          "sha256": "e48e07df18291af6da587fdd11ca5f944796f911d3f823d81c3713a74a57bba6"
+        },
+        "09": {
+          "rows": 4,
+          "sha256": "94091c3ee049b36a3fdb85dc4e5b618c4958fc2f693c16d4e97973547ed99cb5"
+        },
+        "10": {
+          "rows": 100,
+          "sha256": "d1cacb5172a37e70ffb24c94a969dfd8e80b2cd24a1e21f5a72df8ad4365161c"
+        },
+        "11": {
+          "rows": 50,
+          "sha256": "3781f1ca6f8d1b0a9f2bbc357414740c0c8fb835ee9de64557be9b5ed0e2f91b"
+        }
+      }
+    },
+    "1000000": {
+      "rows": 1000000,
+      "seed": 20261207,
+      "files": {
+        "sales": {
+          "bytes": 13614399,
+          "sha256": "5b8fc891f33579b055f90db29a236565bcc52f269532367761ca509267d93a10",
+          "row_groups": 12
+        },
+        "customers": {
+          "bytes": 1019423,
+          "sha256": "48dbef1a9823d43389b4999370abe9268bd45d61a25334f634986c9c6ab3ceb1",
+          "row_groups": 1
+        },
+        "products": {
+          "bytes": 18436,
+          "sha256": "3cd75111a968050fc4461a54e9820b544f4da12e040ebb6973749f03372a589c",
+          "row_groups": 1
+        }
+      },
+      "expected": {
+        "01": {
+          "rows": 1,
+          "sha256": "9d479a577a8993b7d275790497232bbde0ad25b1ab5c8a3029d3aefe7c921bfd"
+        },
+        "02": {
+          "rows": 4,
+          "sha256": "2654dc2430b4497b4df33056e5f32c64d0d27947e5dbbe4de43834f0d634773f"
+        },
+        "03": {
+          "rows": 1460,
+          "sha256": "d848563933e209ddfb49349b73a42f9fac377435f4a163d4774e1ab9fda7544e"
+        },
+        "04": {
+          "rows": 12,
+          "sha256": "4a124d750c67a814514d4dd605c6a12beae75c5ea48131db4fbdbe5de267f35c"
+        },
+        "05": {
+          "rows": 288,
+          "sha256": "b408731aa3a0043fc7dc0133b423a067d49319873df214d12146b0ebe56bf769"
+        },
+        "06": {
+          "rows": 1460,
+          "sha256": "a42f3aef465a09f06c22edf477fe6cbe77449851d70ae758942ea469e3df8d17"
+        },
+        "07": {
+          "rows": 4,
+          "sha256": "5a1e45c3cef390714150cdc277fc7239f1fc5ea3f1d4c35ab14609c28138558a"
+        },
+        "08": {
+          "rows": 20,
+          "sha256": "b5fa3dc6dd932b5fe903d2bec11139319fb30436bccff3d2cb88dbf11943bd9a"
+        },
+        "09": {
+          "rows": 4,
+          "sha256": "84c9823838e2a3c934b8d70a0a05cfb3a11169a1eb46b81236a26c741c34ac5d"
+        },
+        "10": {
+          "rows": 100,
+          "sha256": "37aa6b0875c4471c3bdcd5affb8f88615f2747b024cb3f31f40d082069deb1d8"
+        },
+        "11": {
+          "rows": 50,
+          "sha256": "28032bd4da1c58e98c2f8b1e1c8fbd9a8dc959ea732915a22683471c22417729"
+        }
+      }
+    },
+    "5000000": {
+      "rows": 5000000,
+      "seed": 20261207,
+      "files": {
+        "sales": {
+          "bytes": 67862856,
+          "sha256": "3f3e9aab01bd7fd8ebaae2588dcc41aabaae8cf29a1a161e6483236ab22a2c6a",
+          "row_groups": 60
+        },
+        "customers": {
+          "bytes": 1019423,
+          "sha256": "48dbef1a9823d43389b4999370abe9268bd45d61a25334f634986c9c6ab3ceb1",
+          "row_groups": 1
+        },
+        "products": {
+          "bytes": 18436,
+          "sha256": "3cd75111a968050fc4461a54e9820b544f4da12e040ebb6973749f03372a589c",
+          "row_groups": 1
+        }
+      },
+      "expected": {
+        "01": {
+          "rows": 1,
+          "sha256": "ef8437b9f3e6b69f5e51f1b262f29ca0feef25f023b1111b467d0532aecb2299"
+        },
+        "02": {
+          "rows": 4,
+          "sha256": "286095f31710b463a6fb6f2deef1ffcb97a421cb54c2084cea682ed9c7521646"
+        },
+        "03": {
+          "rows": 1460,
+          "sha256": "422667e4a6ee284031befe49528e5d299a9d2c14d4ac1c093f22764851d3fd19"
+        },
+        "04": {
+          "rows": 12,
+          "sha256": "995bcbdc26cd7891db28ff6ded0954613a8c8bb44186c7cb28a56ccd5a61af62"
+        },
+        "05": {
+          "rows": 288,
+          "sha256": "4c837e314d2713f05417d63dd072c4b2dbb0bee6f5fe623622b41e226e49dbcd"
+        },
+        "06": {
+          "rows": 1460,
+          "sha256": "e24dac36581eec4525a90f40581c7913273264e7b8294e1122c302f8d7148ed6"
+        },
+        "07": {
+          "rows": 4,
+          "sha256": "073d8b0b0a88b22a3872565c5a59c881ac51345d005287d153926944972c9ab2"
+        },
+        "08": {
+          "rows": 20,
+          "sha256": "125255b8a3f4e84df6188fadf8093475fb5a55bae3f263e8fbd5e1b7bd46dd94"
+        },
+        "09": {
+          "rows": 4,
+          "sha256": "5e3b6800019d51bd788e56da9f12ff1f9cde5c3985c308b5abfb612f0b46bc88"
+        },
+        "10": {
+          "rows": 100,
+          "sha256": "37aa6b0875c4471c3bdcd5affb8f88615f2747b024cb3f31f40d082069deb1d8"
+        },
+        "11": {
+          "rows": 50,
+          "sha256": "a4ffe5f3ca3133edb2843786bff2644278a999e575ce6cc8351dd84d18ce6596"
+        }
+      }
+    },
+    "10000000": {
+      "rows": 10000000,
+      "seed": 20261207,
+      "files": {
+        "sales": {
+          "bytes": 135632523,
+          "sha256": "b5ef10e2a91c16e1d3129f77cf887a3a75d96abbc876e152be4936371c9bf648",
+          "row_groups": 120
+        },
+        "customers": {
+          "bytes": 1019423,
+          "sha256": "48dbef1a9823d43389b4999370abe9268bd45d61a25334f634986c9c6ab3ceb1",
+          "row_groups": 1
+        },
+        "products": {
+          "bytes": 18436,
+          "sha256": "3cd75111a968050fc4461a54e9820b544f4da12e040ebb6973749f03372a589c",
+          "row_groups": 1
+        }
+      },
+      "expected": {
+        "01": {
+          "rows": 1,
+          "sha256": "ebb55bd827d979c6f57a9fa14dd47c4d66acb26c740bae8b9a22f29048432a33"
+        },
+        "02": {
+          "rows": 4,
+          "sha256": "65ec41e42040637255b9165ab5deba12df3b9478150ff250303cc39f9291b09e"
+        },
+        "03": {
+          "rows": 1460,
+          "sha256": "77e6125a5ee2ba9b7c11e2b48185dd192058617edaedc05e2c642e5c04cc8cac"
+        },
+        "04": {
+          "rows": 12,
+          "sha256": "1e22e516750df9985a7b07258c9ef5e52e07a2b659f0d0830c61a21392d81256"
+        },
+        "05": {
+          "rows": 288,
+          "sha256": "a0cb027b49b27e73e6b7c9b5c4d7652222da6cdf0ab73c4fdf3f5d58ced2ae8c"
+        },
+        "06": {
+          "rows": 1460,
+          "sha256": "8ff89ed602abe8085302794dcaaa1b461b0ce301bc81463c50404b7a4121b79d"
+        },
+        "07": {
+          "rows": 4,
+          "sha256": "3b3861c3b6454012a422147d879d5c6e3935aee13455d132be323eaebcb088b5"
+        },
+        "08": {
+          "rows": 20,
+          "sha256": "96711160c62ae389e514c159a40d384715163e12b84ea5a4aeabe184dc5e33da"
+        },
+        "09": {
+          "rows": 4,
+          "sha256": "9c4cc0b5f975a05ef2ec28560e754603a1c73b2aedcfff85ca8d79352759c209"
+        },
+        "10": {
+          "rows": 100,
+          "sha256": "37aa6b0875c4471c3bdcd5affb8f88615f2747b024cb3f31f40d082069deb1d8"
+        },
+        "11": {
+          "rows": 50,
+          "sha256": "ec04b1ac341c2672ce63348cb009df221719f9efb4d60a01990fcc412a2b4caf"
+        }
+      }
+    }
+  },
+  "end": "2026-12-27T07:45:47+00:00"
+}

@@ -1,0 +1,120 @@
+[
+  {
+    "id": "qty_mixed",
+    "intent": "numeric threshold",
+    "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > '100' ORDER BY id",
+    "expected": [
+      "C"
+    ]
+  },
+  {
+    "id": "qty_typed",
+    "intent": "numeric threshold",
+    "sql": "WITH t(id,qty) AS (VALUES ('A',5),('B',100),('C',105),('D',NULL)) SELECT id FROM t WHERE qty > 100 ORDER BY id",
+    "expected": [
+      "C"
+    ]
+  },
+  {
+    "id": "id_mixed",
+    "intent": "preserve text identifiers",
+    "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = 1 ORDER BY id",
+    "expected": [
+      "1"
+    ]
+  },
+  {
+    "id": "id_typed",
+    "intent": "preserve text identifiers",
+    "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = '1' ORDER BY id",
+    "expected": [
+      "1"
+    ]
+  },
+  {
+    "id": "join_mixed",
+    "intent": "preserve text join keys",
+    "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = b.id ORDER BY a.id",
+    "expected": [
+      "1"
+    ]
+  },
+  {
+    "id": "join_typed",
+    "intent": "preserve text join keys",
+    "sql": "WITH a(id) AS (VALUES ('001'),('01'),('1')), b(id) AS (VALUES (1)) SELECT a.id FROM a JOIN b ON a.id = CAST(b.id AS VARCHAR) ORDER BY a.id",
+    "expected": [
+      "1"
+    ]
+  },
+  {
+    "id": "invalid_mixed",
+    "intent": "skip malformed quantities",
+    "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE q > 3 ORDER BY q",
+    "expected": [
+      "10"
+    ]
+  },
+  {
+    "id": "invalid_safe",
+    "intent": "skip malformed quantities",
+    "sql": "WITH t(q) AS (VALUES ('10'),('bad'),('2')) SELECT q FROM t WHERE TRY_CAST(q AS INTEGER) > 3 ORDER BY q",
+    "expected": [
+      "10"
+    ]
+  },
+  {
+    "id": "ratio_mixed",
+    "intent": "fractional metric",
+    "sql": "SELECT 3 / 2",
+    "expected": [
+      "1.5"
+    ]
+  },
+  {
+    "id": "ratio_typed",
+    "intent": "fractional metric",
+    "sql": "SELECT CAST(3 AS DOUBLE) / 2",
+    "expected": [
+      "1.5"
+    ]
+  },
+  {
+    "id": "null_in",
+    "intent": "SQL three-valued logic",
+    "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id NOT IN (1,NULL) ORDER BY id",
+    "expected": []
+  },
+  {
+    "id": "null_equal",
+    "intent": "null-safe equality",
+    "sql": "WITH t(id) AS (VALUES (1),(2),(NULL)) SELECT id FROM t WHERE id IS NOT DISTINCT FROM CAST(NULL AS INTEGER)",
+    "expected": [
+      null
+    ]
+  },
+  {
+    "id": "decimal",
+    "intent": "exact cents",
+    "sql": "SELECT CAST(CAST(0.10 AS DECIMAL(12,2)) + CAST(0.20 AS DECIMAL(12,2)) AS DECIMAL(12,2))",
+    "expected": [
+      "0.30"
+    ]
+  },
+  {
+    "id": "timestamp",
+    "intent": "cross midnight",
+    "sql": "SELECT TIMESTAMP '2024-02-29 23:59:59' + INTERVAL '1 second'",
+    "expected": [
+      "2024-03-01 00:00:00"
+    ]
+  },
+  {
+    "id": "order_ties",
+    "intent": "deterministic top row",
+    "sql": "WITH t(id,x) AS (VALUES ('B',1),('A',1),('C',NULL)) SELECT id FROM t ORDER BY x DESC NULLS LAST, id LIMIT 1",
+    "expected": [
+      "A"
+    ]
+  }
+]

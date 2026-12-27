@@ -1,0 +1,3 @@
+SortPreservingMergeExec: [cents@1 DESC, sale_id@0 ASC NULLS LAST], fetch=100
+  SortExec: TopK(fetch=100), expr=[cents@1 DESC, sale_id@0 ASC NULLS LAST], preserve_partitioning=[true]
+    DataSourceExec: file_groups={4 groups: [[<data>/sales.parquet:0..33908131], [<data>/sales.parquet:33908131..67816262], [<data>/sales.parquet:67816262..101724393], [<data>/sales.parquet:101724393..135632523]]}, projection=[sale_id, cents], file_type=parquet, predicate=DynamicFilter [ empty ], sort_order_for_reorder=[cents@1 DESC, sale_id@0 ASC NULLS LAST], reverse_row_groups=true, dynamic_rg_pruning=eligible

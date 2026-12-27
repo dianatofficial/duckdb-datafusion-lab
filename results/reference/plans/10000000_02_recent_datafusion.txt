@@ -1,0 +1,8 @@
+SortPreservingMergeExec: [channel@0 ASC NULLS LAST]
+  ProjectionExec: expr=[channel@0 as channel, count(Int64(1))@1 as n, sum(sales.cents)@2 as gross]
+    SortExec: expr=[channel@0 ASC NULLS LAST], preserve_partitioning=[true]
+      AggregateExec: mode=FinalPartitioned, gby=[channel@0 as channel], aggr=[count(Int64(1)), sum(sales.cents)]
+        RepartitionExec: partitioning=Hash([channel@0], 4), input_partitions=4
+          AggregateExec: mode=Partial, gby=[channel@0 as channel], aggr=[count(Int64(1)), sum(sales.cents)]
+            FilterExec: day_id@0 >= 358 AND cents@2 >= 5000, projection=[channel@1, cents@2]
+              DataSourceExec: file_groups={4 groups: [[<data>/sales.parquet:0..33908131], [<data>/sales.parquet:33908131..67816262], [<data>/sales.parquet:67816262..101724393], [<data>/sales.parquet:101724393..135632523]]}, projection=[day_id, channel, cents], file_type=parquet, predicate=day_id@1 >= 358 AND cents@6 >= 5000, pruning_predicate=day_id_null_count@1 != row_count@2 AND day_id_max@0 >= 358 AND cents_null_count@4 != row_count@2 AND cents_max@3 >= 5000, required_guarantees=[]
