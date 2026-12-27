@@ -1,0 +1,9 @@
+query,engine,layout,n,median_ms,p95_ms
+01_scan,datafusion,ordered,20,12.837,14.1961
+01_scan,datafusion,striped,20,12.051449999999999,18.726
+01_scan,duckdb,ordered,20,13.6337,14.7519
+01_scan,duckdb,striped,20,13.8022,15.9834
+02_recent,datafusion,ordered,20,3.7043,4.3231
+02_recent,datafusion,striped,20,17.154600000000002,25.1759
+02_recent,duckdb,ordered,20,7.95395,8.977
+02_recent,duckdb,striped,20,21.8149,25.375

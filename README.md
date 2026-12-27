@@ -6,6 +6,8 @@
 
 Download the standalone HTML and open it locally to switch scales, inspect SQL and compare medians with p95. No server or external assets required.
 
+**For a short walkthrough**, [download the offline demo](https://raw.githubusercontent.com/dianatofficial/duckdb-datafusion-lab/main/results/layout/demo.html) and open the saved HTML. Toggle the literal type, division operands and Parquet layout to replay the recorded outputs. For fresh SQL execution use `python -m lab.demo`.
+
 ## In one minute
 
 - **SQL intent.** Both engines matched three identifiers for a numeric comparison where the application wanted one. An explicitly typed comparison fixed the filter and the join. Integer division also produced different metrics.
@@ -62,6 +64,19 @@ Each batch contains four requests. The one-client case executes them sequentiall
 
 The second run used two blocks instead of four, with the same 10M Parquet hashes and engine versions. Affinity and engine parallelism settings changed together. With four CPUs, DataFusion's median batch latency fell from 194.15 to 161.38 ms, while the observed p95 moved from 206.66 to 213.24 ms. A throughput improvement alone does not guarantee a better tail. There are only 20 batches per setting in the main run.
 
+## Same records, different layout
+
+In a separate paired run, the ten million sales were interleaved across time while preserving all columns and row group sizes. The [recent-sales query](sql/02_recent.sql) kept exactly the same answer. Its warm latency changed more with layout than with the choice of engine. The full scan provides a control.
+
+| Query and engine | Ordered by day, ms | Interleaved, ms | Interleaved / ordered |
+|---|---:|---:|---:|
+| Recent sales · DuckDB | 7.954 | 21.815 | 2.74× |
+| Recent sales · DataFusion | 3.704 | 17.155 | 4.63× |
+| Full scan · DuckDB | 13.634 | 13.802 | 1.01× |
+| Full scan · DataFusion | 12.837 | 12.051 | 0.94× |
+
+Only 3 of 120 row groups in the ordered file had a maximum day of at least 358. All 120 passed that metadata test after interleaving. This measures opportunities for pruning. Actual bytes read were not instrumented. Both layouts were measured in this follow-up, separate from the original timings. All 192 additional outputs, including warm-ups, matched the same reference. [Raw trials](results/layout/trials.json) · [Summary](results/layout/summary.csv) · [Procedure](METHODOLOGY.md#physical-layout-follow-up)
+
 ## What was verified
 
 | Reference run | Configuration |
@@ -104,6 +119,8 @@ For the full protocol, run the following sequentially. The generator writes synt
 python -m lab.run --out runs/main --cpu "your CPU model"
 python -m lab.report runs/main
 python -m lab.plans runs/main
+python -m lab.layout --reference runs/main --out runs/layout/trials.json
+python -m lab.showcase --reference runs/main --folder runs/layout
 python -m lab.run --out runs/single --sizes 10000000 --blocks 2 --threads 1
 python -m lab.report runs/single
 ~~~

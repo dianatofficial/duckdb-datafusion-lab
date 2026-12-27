@@ -53,6 +53,16 @@ Local storage, fixed-width columns, local Python bindings, fixed data layout, th
 
 For a platform evaluation, measure a fixed snapshot under both standby and burst capacity. Collect queue, provisioning, execution and transfer times independently. Validate result IDs before comparing cost per correct request completed within a predeclared latency budget. Include idle capacity, storage requests, retries and platform charges.
 
+## Physical layout follow-up
+
+Run the [layout experiment](lab/layout.py) after a full four-CPU run, with the same inputs, dependencies and CPU affinity. It needs a system supporting process affinity, at least 3 GiB available at launch and space under the data directory for a new file of roughly 136 MB. The second file and matching dimensions remain in a fresh `striped-*` subfolder.
+
+The source is sorted by day. Think of 100 consecutive stripes of 100,000 rows each. The rewrite fills each output group with equal portions of all stripes, advancing the offset within each stripe after every group. This gives every group a broad time range while retaining short ordered runs. Every output group is reread and checked column by column against the corresponding portion of the permutation. Both files use Zstandard level 3 with the same 120 row group sizes. The compressed sizes differ slightly (135,632,523 vs 135,717,907 bytes).
+
+Each of the four engine/layout pairs runs in a separate process per block. Four balanced orders give every pair each position exactly once. Each worker runs Q01 and Q02 once as primers and then five more times under measurement, alternating the query order. The result contains 160 measured outputs and 32 primers, checked against the original independent reference. The panel counts groups whose recorded maximum day could pass the filter. It does not count actual reads, nor does it isolate encoding costs. The main experiment and this follow-up ran at different times. Compare layouts within the paired follow-up only.
+
+The offline demo shows previously measured outputs. Regenerate it from the checked-in evidence with `python -m lab.showcase`. Running the SQL probes directly with `python -m lab.demo` does not require Parquet input.
+
 ## Documentation
 
 - [DuckDB comparison operators](https://duckdb.org/docs/stable/sql/expressions/comparison_operators.html)

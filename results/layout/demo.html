@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL lab · What changes the answer?</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#112e3a;--mint:#b3f5cb;--quiet:#526b73;--line:#d6e2e0;--duck:#007969;--fusion:#af4a24}
+body{font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:#f4f7f5;margin:0}
+main{max-width:1100px;margin:auto;padding:24px}
+header,footer,nav,.pair,.title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font-size:13px;color:var(--quiet)}
+footer{border-top:1px solid var(--line);margin-top:20px;padding:16px 0}
+header strong{display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink)}
+header strong:before{content:"";background:linear-gradient(90deg,var(--duck) 45%,transparent 45% 55%,var(--fusion) 55%);width:22px;height:17px;transform:skew(-15deg)}
+nav{justify-content:flex-start;margin-top:22px;gap:6px}
+button{font:600 15px system-ui;color:var(--ink);background:transparent;padding:10px 16px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+button:hover{background:#d8ece5} button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:focus-visible{outline:3px solid #d78d14;outline-offset:2px}
+h1{font-size:clamp(27px,3.5vw,42px);line-height:1.08;letter-spacing:-.035em;margin:25px 0 12px}
+p{color:var(--quiet);margin:8px 0 16px}
+.panel,article{background:white;border-radius:14px;border:1px solid var(--line);padding:22px}
+.panel{margin-top:18px}
+.title{align-items:center}
+.title b{font-size:19px}
+pre{font:600 clamp(13px,1.6vw,18px)/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--ink);color:var(--mint);padding:20px;border-radius:10px;margin:16px 0 0}
+.pair{margin:12px 0;align-items:stretch}
+article{flex:1;min-width:250px}
+article:nth-child(1) b{color:var(--duck)}
+article:nth-child(2) b{color:var(--fusion)}
+.result{font:700 32px/1.25 Consolas,monospace;margin:10px 0}
+sub,small{font-size:14px;color:var(--quiet)}
+aside{margin-top:14px;padding:18px 22px;background:#dfefe9;border-left:4px solid var(--duck);border-radius:4px 12px 12px 4px}
+aside strong{display:block;margin-bottom:5px}
+#layout{margin-top:16px}
+.chip{display:grid;grid-template-columns:repeat(24,1fr);gap:4px;margin:10px 0}
+.chip span{background:#d8e1e1;height:12px;border-radius:3px}
+.chip .hit{background:#007969}
+.track{height:9px;background:#ebf0ef;border-radius:4px;margin:0 0 13px}
+.track div{height:100%;border-radius:4px;background:var(--duck)}
+article:nth-child(2) .track div{background:var(--fusion)}
+[hidden]{display:none!important}
+@media(min-width:920px) and (max-height:950px){
+main{padding:14px 24px}nav{margin-top:12px}h1{font-size:32px;margin:15px 0 6px}p{margin:4px 0 10px}
+article,.panel{padding:14px 18px}.panel{margin-top:10px}pre{padding:14px;margin-top:10px;font-size:16px}
+.panel:has(#layout:not([hidden])){display:grid;grid-template-columns:1.12fr 1fr;gap:10px 18px}
+.title{grid-column:1/-1}#layout{margin-top:0}#layout small{font-size:12px}
+.chip{gap:3px;margin:6px 0}.chip span{height:9px}.panel:has(#layout:not([hidden])) pre{margin:0;align-content:center}
+.result{margin:4px 0;font-size:28px}.track{margin-bottom:6px}
+aside{margin:9px 0;padding:12px 18px}footer{margin-top:12px;padding-top:10px}
+}
+@media(max-width:620px){main{padding:15px}button{font-size:13px;padding:8px}nav{gap:4px}article,.panel{padding:15px}article{min-width:100%}.chip{gap:2px}.result{font-size:26px}pre{padding:12px}}
+</style>
+<main>
+<header><strong>SQL Query Lab</strong><span id="build"></span></header>
+<nav aria-label="Examples"><button data-topic="id">01 &nbsp; Text IDs</button><button data-topic="ratio">02 &nbsp; Division</button><button data-topic="layout">03 &nbsp; Parquet layout</button></nav>
+<h1 id="headline"></h1><p id="intro"></p>
+<div class="panel">
+<div class="title"><b id="prompt"></b><div><button id="left"></button> <button id="right"></button></div></div>
+<pre id="query"></pre>
+<div id="layout" hidden>
+<b id="count"></b>
+<div class="chip" id="grid"></div>
+<small>Each cell represents one row group. Green means max(day_id) ≥ 358. Actual file reads were not instrumented.</small>
+</div></div>
+<div class="pair" id="results" aria-live="polite"></div>
+<aside><strong id="lesson"></strong><span id="ask"></span></aside>
+<footer><span>Mohammad Javad Dianat &nbsp; / &nbsp; Local Parquet experiments</span><span>Replay of measured outputs · No network access required</span></footer>
+</main>
+<script>
+const data={"versions": {"numpy": "2.5.5", "pyarrow": "27.0.0", "datafusion": "56.0.0", "duckdb": "2.0.1", "psutil": "7.2.2", "cloudpickle": "3.1.3"}, "files": {"ordered": {"groups": [[100000, 0, 3], [100000, 3, 7], [50000, 7, 9], [100000, 9, 12], [100000, 12, 16], [50000, 16, 18], [100000, 18, 21], [100000, 21, 25], [50000, 25, 27], [100000, 27, 31], [100000, 31, 34], [50000, 34, 36], [100000, 36, 40], [100000, 40, 43], [50000, 43, 45], [100000, 45, 49], [100000, 49, 52], [50000, 52, 54], [100000, 54, 58], [100000, 58, 62], [50000, 62, 63], [100000, 63, 67], [100000, 67, 71], [50000, 71, 72], [100000, 73, 76], [100000, 76, 80], [50000, 80, 82], [100000, 82, 85], [100000, 85, 89], [50000, 89, 91], [100000, 91, 94], [100000, 94, 98], [50000, 98, 100], [100000, 100, 104], [100000, 104, 107], [50000, 107, 109], [100000, 109, 113], [100000, 113, 116], [50000, 116, 118], [100000, 118, 122], [100000, 122, 125], [50000, 125, 127], [100000, 127, 131], [100000, 131, 135], [50000, 135, 136], [100000, 136, 140], [100000, 140, 144], [50000, 144, 145], [100000, 146, 149], [100000, 149, 153], [50000, 153, 155], [100000, 155, 158], [100000, 158, 162], [50000, 162, 164], [100000, 164, 167], [100000, 167, 171], [50000, 171, 173], [100000, 173, 177], [100000, 177, 180], [50000, 180, 182], [100000, 182, 186], [100000, 186, 189], [50000, 189, 191], [100000, 191, 195], [100000, 195, 198], [50000, 198, 200], [100000, 200, 204], [100000, 204, 208], [50000, 208, 209], [100000, 209, 213], [100000, 213, 217], [50000, 217, 218], [100000, 219, 222], [100000, 222, 226], [50000, 226, 228], [100000, 228, 231], [100000, 231, 235], [50000, 235, 237], [100000, 237, 240], [100000, 240, 244], [50000, 244, 246], [100000, 246, 250], [100000, 250, 253], [50000, 253, 255], [100000, 255, 259], [100000, 259, 262], [50000, 262, 264], [100000, 264, 268], [100000, 268, 271], [50000, 271, 273], [100000, 273, 277], [100000, 277, 281], [50000, 281, 282], [100000, 282, 286], [100000, 286, 290], [50000, 290, 291], [100000, 292, 295], [100000, 295, 299], [50000, 299, 301], [100000, 301, 304], [100000, 304, 308], [50000, 308, 310], [100000, 310, 313], [100000, 313, 317], [50000, 317, 319], [100000, 319, 323], [100000, 323, 326], [50000, 326, 328], [100000, 328, 332], [100000, 332, 335], [50000, 335, 337], [100000, 337, 341], [100000, 341, 344], [50000, 344, 346], [100000, 346, 350], [100000, 350, 354], [50000, 354, 355], [100000, 355, 359], [100000, 359, 363], [50000, 363, 364]], "day_candidates": 3, "bytes": 135632523, "sha256": "b5ef10e2a91c16e1d3129f77cf887a3a75d96abbc876e152be4936371c9bf648"}, "striped": {"groups": [[100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 361], [100000, 0, 361], [50000, 0, 361], [100000, 0, 362], [100000, 0, 362], [50000, 0, 362], [100000, 0, 362], [100000, 0, 362], [50000, 0, 362], [100000, 0, 362], [100000, 0, 362], [50000, 0, 362], [100000, 0, 362], [100000, 0, 362], [50000, 0, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 362], [100000, 1, 362], [50000, 1, 362], [100000, 1, 363], [100000, 1, 363], [50000, 1, 363], [100000, 1, 363], [100000, 1, 363], [50000, 1, 363], [100000, 1, 363], [100000, 1, 363], [50000, 1, 363], [100000, 1, 363], [100000, 1, 363], [50000, 1, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 363], [100000, 2, 363], [50000, 2, 363], [100000, 2, 364], [100000, 2, 364], [50000, 2, 364], [100000, 2, 364], [100000, 2, 364], [50000, 2, 364], [100000, 2, 364], [100000, 2, 364], [50000, 2, 364], [100000, 2, 364], [100000, 2, 364], [50000, 2, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364], [100000, 3, 364], [100000, 3, 364], [50000, 3, 364]], "day_candidates": 120, "bytes": 135717907, "sha256": "4f628d7dc6e75f1839da1bbe55221798f9209e68c651f6b1722ca9580d7dbdef"}}, "timings": [{"query": "01_scan", "engine": "datafusion", "layout": "ordered", "n": 20, "median_ms": 12.837, "p95_ms": 14.1961}, {"query": "01_scan", "engine": "datafusion", "layout": "striped", "n": 20, "median_ms": 12.051449999999999, "p95_ms": 18.726}, {"query": "01_scan", "engine": "duckdb", "layout": "ordered", "n": 20, "median_ms": 13.6337, "p95_ms": 14.7519}, {"query": "01_scan", "engine": "duckdb", "layout": "striped", "n": 20, "median_ms": 13.8022, "p95_ms": 15.9834}, {"query": "02_recent", "engine": "datafusion", "layout": "ordered", "n": 20, "median_ms": 3.7043, "p95_ms": 4.3231}, {"query": "02_recent", "engine": "datafusion", "layout": "striped", "n": 20, "median_ms": 17.154600000000002, "p95_ms": 25.1759}, {"query": "02_recent", "engine": "duckdb", "layout": "ordered", "n": 20, "median_ms": 7.95395, "p95_ms": 8.977}, {"query": "02_recent", "engine": "duckdb", "layout": "striped", "n": 20, "median_ms": 21.8149, "p95_ms": 25.375}], "cases": {"duckdb": {"id_mixed": {"id": "id_mixed", "intent": "preserve text identifiers", "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = 1 ORDER BY id", "expected": ["1"], "status": "differs", "actual": ["001", "01", "1"], "error": null, "dtype": "string"}, "id_typed": {"id": "id_typed", "intent": "preserve text identifiers", "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = '1' ORDER BY id", "expected": ["1"], "status": "match", "actual": ["1"], "error": null, "dtype": "string"}, "ratio_mixed": {"id": "ratio_mixed", "intent": "fractional metric", "sql": "SELECT 3 / 2", "expected": ["1.5"], "status": "match", "actual": ["1.5"], "error": null, "dtype": "double"}, "ratio_typed": {"id": "ratio_typed", "intent": "fractional metric", "sql": "SELECT CAST(3 AS DOUBLE) / 2", "expected": ["1.5"], "status": "match", "actual": ["1.5"], "error": null, "dtype": "double"}}, "datafusion": {"id_mixed": {"id": "id_mixed", "intent": "preserve text identifiers", "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = 1 ORDER BY id", "expected": ["1"], "status": "differs", "actual": ["001", "01", "1"], "error": null, "dtype": "string"}, "id_typed": {"id": "id_typed", "intent": "preserve text identifiers", "sql": "WITH t(id) AS (VALUES ('001'),('01'),('1'),('2')) SELECT id FROM t WHERE id = '1' ORDER BY id", "expected": ["1"], "status": "match", "actual": ["1"], "error": null, "dtype": "string"}, "ratio_mixed": {"id": "ratio_mixed", "intent": "fractional metric", "sql": "SELECT 3 / 2", "expected": ["1.5"], "status": "differs", "actual": ["1"], "error": null, "dtype": "int64"}, "ratio_typed": {"id": "ratio_typed", "intent": "fractional metric", "sql": "SELECT CAST(3 AS DOUBLE) / 2", "expected": ["1.5"], "status": "match", "actual": ["1.5"], "error": null, "dtype": "double"}}}, "sql": "SELECT channel, COUNT(*) AS n, SUM(cents) AS gross\nFROM sales\nWHERE day_id >= 358 AND cents >= 5000\nGROUP BY channel ORDER BY channel"};
+const $=id=>document.getElementById(id);
+const topics={
+id:["Which account did the query select?","The text identifiers 001, 01 and 1 belong to different accounts. Only the last one should match.","Comparison","Number","Text","Two engines can agree and still miss the intended account.","Should a SQL assistant warn when an identifier is compared with a number?"],
+ratio:["Should three divided by two return one?","This metric is a ratio. The application expects the fractional part to survive.","Expression","Integers","Explicit DOUBLE","The input types change the meaning of the division.","Which numeric outputs should have explicit types in a generated query?"],
+layout:["Same rows. Which groups can be skipped?","Ten million rows, four logical CPUs, 20 warm samples per setting. Toggle the file layout to replay the filter.","File order","By day","Interleaved","The day filter has 3 candidate groups in one layout and 120 in the other.","How would you account for row-group statistics when sizing an executor?"]
+};
+let current='id', alternate=false;
+$('build').textContent='DuckDB '+data.versions.duckdb+'   /   DataFusion '+data.versions.datafusion;
+function render(){
+ const mode=current==='layout';
+ const labels=topics[current];
+ ['headline','intro','prompt','left','right','lesson','ask'].forEach((key,i)=>$(key).textContent=labels[i]);
+ document.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===current));
+ $('left').setAttribute('aria-pressed',!alternate);
+ $('right').setAttribute('aria-pressed',alternate);
+ $('layout').hidden=!mode;
+ const key=current+(alternate?'_typed':'_mixed');
+ const order=alternate?'striped':'ordered';
+ const f=data.files[order];
+ $('query').textContent=mode?data.sql:data.cases.duckdb[key].sql.replace(' SELECT id','\nSELECT id');
+ if(mode){
+   $('count').textContent=f.day_candidates+' / '+f.groups.length+' candidate row groups';
+   $('grid').replaceChildren(...f.groups.map(([n,lo,hi],i)=>{
+      const cell=document.createElement('span');
+      cell.className=hi>=358?'hit':'';
+      cell.title='Group '+(i+1)+' · days '+lo+'–'+hi+' · '+n+' rows';
+      return cell;
+   }));
+ }
+ $('results').replaceChildren();
+ for(const e of ['duckdb','datafusion']){
+    const card=document.createElement('article');
+    const head=document.createElement('b'),value=document.createElement('div'),note=document.createElement('small');
+    head.textContent=e==='duckdb'?'DuckDB':'DataFusion'; value.className='result';
+    card.append(head,value);
+    if(mode){
+      const find=(l,q)=>data.timings.find(r=>r.engine===e&&r.layout===l&&r.query===q);
+      const ms=find(order,'02_recent').median_ms;
+      const ratio=find('striped','02_recent').median_ms/find('ordered','02_recent').median_ms;
+      value.textContent=ms.toFixed(3)+' ms';
+      const track=document.createElement('div'),bar=document.createElement('div');
+      track.className='track';bar.style.width=(100*ms/Math.max(...data.timings.map(r=>r.median_ms)))+'%';
+      track.append(bar);card.append(track);
+      note.textContent='Interleaved / ordered = '+ratio.toFixed(2)+'×. Full scan '+find(order,'01_scan').median_ms.toFixed(2)+' ms.';
+    } else {
+      const r=data.cases[e][key];
+      value.textContent=r.actual.join('   ·   ');
+      note.textContent=(r.status==='match'?'Matches the intended result':'Differs from the intended result')+'  /  '+r.dtype;
+    }
+    card.append(note);$('results').append(card);
+ }
+}
+document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{current=b.dataset.topic;alternate=false;render()});
+$('left').onclick=()=>{alternate=false;render()};
+$('right').onclick=()=>{alternate=true;render()};
+render();
+</script>
+</html>
