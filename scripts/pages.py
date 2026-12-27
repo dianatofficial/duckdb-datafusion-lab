@@ -22,7 +22,14 @@ page = page.replace(
 <meta name="description" content="Ten million sales, two Parquet layouts. Compare DuckDB and DataFusion with reproducible SQL experiments by Mohammad Javad Dianat.">
 <meta property="og:title" content="DuckDB vs DataFusion · Same SQL, different Parquet layout">
 <meta property="og:description" content="An interactive study of row group statistics, query latency and SQL correctness on 10 million synthetic records.">
-<meta property="og:type" content="website">""",
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dianatofficial.github.io/duckdb-datafusion-lab/">
+<meta property="og:image" content="https://dianatofficial.github.io/duckdb-datafusion-lab/parquet-layout.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:image:alt" content="Ordering sales by day reduced candidate Parquet row groups from 120 to 3. Median times fell in DuckDB and DataFusion.">
+<meta name="twitter:card" content="summary_large_image">""",
 )
 page = page.replace(
     "</style>",
