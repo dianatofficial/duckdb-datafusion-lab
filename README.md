@@ -1,5 +1,15 @@
 # DuckDB vs Apache DataFusion
 
+## Study 02 · Late events, page indexes and compaction
+
+[**Explore the interactive results**](https://dianatofficial.github.io/duckdb-datafusion-lab/v2.html) · [Methods and reproduction](STUDY_02.md) · [Raw data](results/v2) · [186 configurations](results/v2/summary.csv)
+
+[![Median query time under four arrival patterns](docs/late-events.png)](https://dianatofficial.github.io/duckdb-datafusion-lab/v2.html)
+
+The same 25% of sales arriving 30 days late left 12 candidate row groups for a midyear week and only 3 for the final week. In a separate stress test, DataFusion could prune 2,300 of 2,500 pages even when every group remained a candidate. All timings are local and use synthetic records.
+
+## Study 01 · SQL correctness and layout
+
 [**Open the interactive study**](https://dianatofficial.github.io/duckdb-datafusion-lab/) · [Benchmark dashboard](https://dianatofficial.github.io/duckdb-datafusion-lab/report.html) · [PDF](https://dianatofficial.github.io/duckdb-datafusion-lab/brief.pdf)
 
 **Can two engines agree on the wrong customer?** Yes, when a query compares a text identifier with a number. This lab pairs small SQL examples with measured local Parquet workloads so you can check the rows before comparing speed.

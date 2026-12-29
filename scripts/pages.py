@@ -8,6 +8,7 @@ docs = root / "docs"
 repo = "https://github.com/dianatofficial/duckdb-datafusion-lab"
 page = (root / "results/layout/demo.html").read_text(encoding="utf8")
 nav = f"""<div class="links">
+<a href="v2.html">Study 02 · Late events &amp; page pruning</a>
 <a href="report.html">Full benchmark</a>
 <a href="brief.pdf">PDF brief</a>
 <a href="{repo}/blob/main/METHODOLOGY.md">Methods</a>

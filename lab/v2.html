@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Late events and Parquet pruning | DuckDB &amp; DataFusion</title>
+<meta property="og:title" content="How much do late events cost? DuckDB and Apache DataFusion">
+<meta property="og:description" content="Explore 20 arrival patterns, page pruning and the cost of rewriting 10 million sales.">
+<meta property="og:url" content="https://dianatofficial.github.io/duckdb-datafusion-lab/v2.html">
+<meta property="og:image" content="https://dianatofficial.github.io/duckdb-datafusion-lab/late-events.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:image:alt" content="A seven-day query at four levels of disorder in DataFusion and DuckDB">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Replay 186 local measurements of query latency, scan counters and compaction costs for 10 million synthetic sales.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#102f39;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1100px;margin:auto;padding:28px 5%}header{background:#092432;color:white}
+header p{color:#c5dedf}header a,header small{color:#91f6c7}small,b{font-weight:700}small{letter-spacing:.08em}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.12;max-width:780px;margin:20px 0}h2{margin:0 0 10px;line-height:1.25;font-size:23px}
+a{color:#006957}nav,.row{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+section{border-radius:15px;padding:clamp(15px,3vw,28px);background:white;border:1px solid #d9e5df;margin-bottom:20px}
+label{font-size:14px;font-weight:600}select{display:block;background:#f0f6f4;color:#122c36;padding:8px;border:1px solid #aec9c2;border-radius:6px;font:inherit}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid #e2e8e6}th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto;margin:16px 0}button{border:2px solid transparent;font:inherit;color:#062e32;padding:12px 2px;width:100%;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{border-color:#082b32;box-shadow:0 0 0 1px #082b32;font-weight:bold}
+#matrix td{padding:4px;border:none;min-width:58px}#matrix th{text-align:center}
+#matrix th:first-child{text-align:left}.track{background:#edf2f0;border-radius:4px;overflow:hidden;height:14px}.track div{background:#087b70;height:100%}
+.bar{display:grid;grid-template-columns:minmax(95px,1fr) 3fr 90px;align-items:center;gap:10px;margin:10px 0;font-size:14px}.bar b{text-align:right}
+.note,footer{font-size:14px;color:#45606b}#detail{background:#f1f7f5;padding:14px;border-radius:8px}
+@media(max-width:560px){main{padding:12px}#matrix td{min-width:41px;padding:2px}#matrix th{padding:4px;font-size:12px}.bar{grid-template-columns:90px 1fr 76px;gap:4px}}
+</style>
+<header><div><small>SQL QUERY LAB &nbsp; / &nbsp; STUDY 02</small>
+<h1>When do late events change the cost of a scan?</h1>
+<p>10 million synthetic sales · 25 layouts · 4 logical CPUs · 20 warm timings per case</p>
+<nav><a href="./">Study 01</a><a href="https://github.com/dianatofficial/duckdb-datafusion-lab/blob/main/STUDY_02.md">Methods &amp; findings</a>
+<a href="https://github.com/dianatofficial/duckdb-datafusion-lab/tree/main/results/v2">Raw results</a></nav></div></header>
+<main>
+<section><h2>01 &nbsp; Change the arrival pattern</h2>
+<p>Each cell represents a measured file. Select one to inspect the timing, group bounds and scan counters. All delayed events eventually arrive.</p>
+<div class="row"><label>Engine<select id="mode"><option value="df_on">DataFusion · index on</option><option value="df_off">DataFusion · index off</option><option value="duckdb">DuckDB</option></select></label>
+<label>Seven-day window<select id="week"><option value="middle">Middle · days 179–185</option><option value="recent">Latest · days 358–364</option></select></label>
+<label>Cell value<select id="metric"><option value="median_ms">Median (ms)</option><option value="groups">Candidate groups</option><option value="engine_bytes">Engine counter (MB)</option></select></label></div>
+<div class="scroll"><table id="matrix" aria-label="Delay by fraction of rows arriving late"></table></div>
+<p class="note" id="legend"></p><div id="detail" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>Same file</th><th>Median</th><th>p95</th><th>Engine MB</th><th>Process MB</th><th>Pages pruned / evaluated</th></tr></thead><tbody id="compare"></tbody></table></div>
+<p class="note">DataFusion reports bytes_scanned. DuckDB reports total_bytes_read. Compare counters within each engine. Process reads include cached I/O. Physical device traffic was not measured. MB = 1,000,000 bytes.</p>
+</section>
+<section><h2>02 &nbsp; Can pages rescue a poor group layout?</h2>
+<p>In this stress test every group spans the year, with days sorted inside it. The group statistics keep all 100 groups. The selected seven-day window applies here too.</p>
+<div id="control"></div><p id="pages"></p>
+<p class="note">This is an artificial positive control, separate from the late-arrival model.</p></section>
+<section><h2>03 &nbsp; Choose a clustering key</h2>
+<label>Predicate<select id="filter"><option value="joint">Day and product</option><option value="product">Product range</option><option value="middle">Middle week</option><option value="recent">Latest week</option></select></label>
+<p id="clusterNote"></p><div id="curves"></div>
+<p class="note">Day and product uses days 160–191 and products 1920–2175. Every filtered query requires at least 5,000 cents.</p></section>
+<section><h2>04 &nbsp; When might rewriting pay off?</h2>
+<p>Three full-file rewrites per case. The table divides median rewrite time by the median query time saved, rounded up. A dash means no positive saving. Check consistency across five blocks before using the estimate.</p>
+<div id="costMode"></div><div class="scroll"><table><thead><tr><th>Delay · rate</th><th>Rewrite</th><th>Saved per query</th><th>Faster blocks</th><th>Queries to recover</th></tr></thead><tbody id="cost"></tbody></table></div>
+<p class="note">Assumes repeated identical queries with no further arrivals. Excludes deployment overhead, storage charges and durability waits.</p></section>
+<footer>Mohammad Javad Dianat · DuckDB 2.0.1 &amp; Apache DataFusion 56.0.0 · Local measurements on Windows 11. Controls replay recorded results.</footer>
+</main>
+<script>
+const rows=__DATA__;
+const el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),mb=x=>fmt(x/1e6);
+const names={df_on:'DataFusion on',df_off:'DataFusion off',duckdb:'DuckDB',ordered:'Day',product:'Product',morton:'Z-order',hilbert:'Hilbert'};
+let chosen='d30_r25';
+function bars(id,values){
+ const max=Math.max(...values.map(v=>v[1]));
+ el(id).innerHTML=values.map(([name,v])=>'<div class="bar"><span>'+names[name]+'</span><div class="track"><div style="width:'+100*v/max+'%"></div></div><b>'+v.toFixed(3)+' ms</b></div>').join('')
+}
+function render(){
+ const m=el('mode').value,q=el('week').value,k=el('metric').value;
+ const get=(file,query=q,mode=m)=>rows.find(r=>r.file===file&&r.mode===mode&&r.query===query);
+ const value=r=>k==='groups'?r.groups:k==='engine_bytes'?mb(r[k]):fmt(r[k]);
+ const time=r=>fmt(r.median_ms)+' ms',base=get('ordered'),sel=get(chosen),rates=[1,5,10,25,50];
+ const vals=rows.filter(r=>/^d\d/.test(r.file)&&r.mode===m&&r.query===q).map(r=>r[k]);
+ const low=Math.min(...vals),high=Math.max(...vals);
+ let table='<thead><tr><th>Delay</th>'+rates.map(r=>'<th>'+r+'%</th>').join('')+'</tr></thead><tbody>';
+ for(const d of [1,2,7,30]){
+ table+='<tr><th>'+d+' d</th>';
+ for(const r of rates){
+ const f='d'+String(d).padStart(2,'0')+'_r'+String(r).padStart(2,'0'),cell=get(f);
+ const light=95-31*(cell[k]-low)/(high-low||1);
+ table+='<td><button data-file="'+f+'" aria-pressed="'+(chosen===f)+'" style="background:hsl(166 48% '+light+'%)">'+value(cell)+'</button></td>'
+ }table+='</tr>'}
+ el('matrix').innerHTML=table+'</tbody>';
+ el('legend').textContent='Columns show the fraction delayed. Darker cells indicate larger values in this view. Ordered reference: '+value(base)+' ('+el('metric').selectedOptions[0].text+').';
+ const desc=f=>Number(f.slice(1,3))+' d · '+Number(f.slice(5))+'%';
+ el('detail').innerHTML='<b>'+desc(chosen)+' &nbsp; / &nbsp; '+time(sel)+'</b> vs '+time(base)+' ordered. '+sel.groups+' of 100 groups remain candidates, compared with '+base.groups+' ordered. Slower in '+sel.slower_blocks+'/5 blocks.';
+ el('compare').innerHTML=['df_on','df_off','duckdb'].map(x=>{const r=get(chosen,q,x);return '<tr><td>'+names[x]+'</td><td>'+time(r)+'</td><td>'+fmt(r.p95_ms)+' ms</td><td>'+mb(r.engine_bytes)+'</td><td>'+mb(r.process_bytes)+'</td><td>'+(r.pages?r.pruned+' / '+r.pages:'—')+'</td></tr>'}).join('');
+ const on=get('roundrobin',q,'df_on'),off=get('roundrobin',q,'df_off');
+ bars('control',[[off.mode,off.median_ms],[on.mode,on.median_ms]]);
+ el('pages').textContent='DataFusion pruned '+on.pruned+' of '+on.pages+' pages. Its scan counter fell from '+mb(off.engine_bytes)+' to '+mb(on.engine_bytes)+' MB. Page indexing was faster in '+on.index_wins+'/5 blocks.';
+ el('clusterNote').textContent=names[m]+' · median latency';
+ bars('curves',['ordered','product','morton','hilbert'].map(f=>[f,get(f,el('filter').value).median_ms]));
+ el('costMode').textContent=names[m]+' · '+el('week').selectedOptions[0].text;
+ el('cost').innerHTML=rows.filter(r=>r.mode===m&&r.query===q&&r.rewrite_ms).map(r=>'<tr><td>'+desc(r.file)+'</td><td>'+fmt(r.rewrite_ms/1000)+' s</td><td>'+r.delta_ms.toFixed(3)+' ms</td><td>'+r.slower_blocks+'/5</td><td>'+(r.break_even??'—')+'</td></tr>').join('');
+}
+el('matrix').onclick=e=>{if(e.target.dataset.file){chosen=e.target.dataset.file;render();el('matrix').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+document.querySelectorAll('select').forEach(s=>s.onchange=render);render();
+</script></html>
